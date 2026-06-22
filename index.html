@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="建設タイマー" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <title>建設タイマー</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f5f5f7;
+      color: #1c1c1e;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    header {
+      background: #fff;
+      padding: 16px 20px;
+      border-bottom: 0.5px solid #e0e0e0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .add-form {
+      background: #fff;
+      margin: 16px;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .add-form input[type=text] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d1d6;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+    }
+    .add-form input[type=text]:focus { border-color: #007aff; }
+    .time-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .time-field {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+    }
+    .time-field input {
+      width: 100%;
+      padding: 10px 8px;
+      border: 1px solid #d1d1d6;
+      border-radius: 8px;
+      font-size: 16px;
+      text-align: center;
+      outline: none;
+    }
+    .time-field input:focus { border-color: #007aff; }
+    .time-field span { font-size: 13px; color: #8e8e93; white-space: nowrap; }
+    .add-btn {
+      background: #007aff;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 16px;
+      font-weight: 500;
+      width: 100%;
+      cursor: pointer;
+    }
+    .add-btn:active { opacity: 0.8; }
+    #notify-btn {
+      background: #34c759;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      width: 100%;
+      cursor: pointer;
+      display: none;
+    }
+    .timer-list { padding: 0 16px 32px; }
+    .empty {
+      text-align: center;
+      color: #8e8e93;
+      font-size: 15px;
+      padding: 40px 0;
+    }
+    .timer-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      transition: background 0.3s;
+    }
+    .timer-card.warning { background: #fff9ed; }
+    .timer-card.done { background: #f0fff4; }
+    .timer-info { flex: 1; }
+    .timer-name { font-size: 16px; font-weight: 500; }
+    .timer-card.done .timer-name { color: #34c759; }
+    .timer-count {
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #1c1c1e;
+      min-width: 105px;
+      text-align: right;
+    }
+    .timer-card.warning .timer-count { color: #ff9500; }
+    .timer-card.done .timer-count { color: #34c759; }
+    .del-btn {
+      background: none;
+      border: none;
+      font-size: 20px;
+      color: #c7c7cc;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+    }
+    .pwa-hint {
+      margin: 0 16px 16px;
+      background: #e8f4ff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #007aff;
+      display: none;
+    }
+    .mode-tabs {
+      display: flex;
+      margin-bottom: 12px;
+      background: #e5e5ea;
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .mode-tab {
+      flex: 1;
+      text-align: center;
+      padding: 7px;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 7px;
+      cursor: pointer;
+      color: #8e8e93;
+      border: none;
+      background: none;
+    }
+    .mode-tab.active {
+      background: #fff;
+      color: #1c1c1e;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    .bulk-area textarea {
+      width: 100%;
+      min-height: 110px;
+      padding: 10px 12px;
+      border: 1px solid #d1d1d6;
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, monospace;
+      outline: none;
+      resize: vertical;
+    }
+    .bulk-area textarea:focus { border-color: #007aff; }
+    .bulk-hint {
+      font-size: 12px;
+      color: #8e8e93;
+      margin: 8px 2px;
+      line-height: 1.5;
+    }
+    .sort-tabs {
+      display: flex;
+      margin: 0 16px 8px;
+      background: #e5e5ea;
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .sort-tab {
+      flex: 1;
+      text-align: center;
+      padding: 7px;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 7px;
+      cursor: pointer;
+      color: #8e8e93;
+      border: none;
+      background: none;
+    }
+    .sort-tab.active {
+      background: #fff;
+      color: #1c1c1e;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+  </style>
+</head>
+<body>
+  <header>🏗 建設タイマー</header>
+
+  <div class="pwa-hint" id="pwa-hint">
+    📱 Safariで開いて「共有 → ホーム画面に追加」するとアプリとして使えます
+  </div>
+
+  <div class="add-form">
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="mode-single" onclick="setMode('single')">1件ずつ</button>
+      <button class="mode-tab" id="mode-bulk" onclick="setMode('bulk')">📋 一括入力</button>
+    </div>
+
+    <div id="single-area">
+      <input type="text" id="item-name" placeholder="建設名（例：大砲、ミラー）" style="margin-bottom:12px;" />
+      <div class="time-row" style="margin-bottom:12px;">
+        <div class="time-field">
+          <input type="number" id="t-day" min="0" value="" placeholder="0" inputmode="numeric" />
+          <span>日</span>
+        </div>
+        <div class="time-field">
+          <input type="number" id="t-hour" min="0" max="23" value="" placeholder="0" inputmode="numeric" />
+          <span>時間</span>
+        </div>
+        <div class="time-field">
+          <input type="number" id="t-min" min="0" max="59" value="" placeholder="0" inputmode="numeric" />
+          <span>分</span>
+        </div>
+      </div>
+      <button class="add-btn" id="add-btn">追加</button>
+    </div>
+
+    <div id="bulk-area" class="bulk-area" style="display:none;">
+      <textarea id="bulk-text" placeholder="大砲 1d20h&#10;ミラー 10h&#10;アーチャータワー 2d5h30m"></textarea>
+      <div class="bulk-hint">
+        1行に1件。「建設名 時間」の形式。<br>
+        時間は <b>1d20h30m</b> / <b>1日20時間30分</b> どちらもOK（d=日, h=時間, m=分）
+      </div>
+      <button class="add-btn" id="bulk-add-btn">まとめて追加</button>
+    </div>
+
+    <button id="notify-btn" onclick="requestNotify()" style="margin-top:12px;">🔔 通知を許可する</button>
+  </div>
+
+  <div class="sort-tabs">
+    <button class="sort-tab active" id="tab-time" onclick="setSort('time')">⏱ 時間順</button>
+    <button class="sort-tab" id="tab-name" onclick="setSort('name')">🔤 名前順</button>
+  </div>
+
+  <div class="timer-list">
+    <div class="empty" id="empty">建設タイマーを追加してください</div>
+    <div id="list"></div>
+  </div>
+
+  <script>
+    let timers = JSON.parse(localStorage.getItem('timers') || '[]');
+    let sortMode = 'time';
+    let sw = null;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        sw = reg;
+        rescheduleAll();
+      });
+    }
+
+    if (!navigator.standalone && /iPhone|iPad/.test(navigator.userAgent)) {
+      document.getElementById('pwa-hint').style.display = 'block';
+    }
+
+    function checkNotifyBtn() {
+      const btn = document.getElementById('notify-btn');
+      if (!('Notification' in window)) {
+        btn.textContent = '⚠️ この環境は通知非対応';
+        btn.style.display = 'block';
+        btn.style.background = '#8e8e93';
+        btn.onclick = null;
+      } else if (Notification.permission === 'granted') {
+        btn.textContent = '✅ 通知は許可済み';
+        btn.style.display = 'block';
+        btn.style.background = '#34c759';
+        btn.onclick = null;
+      } else {
+        btn.textContent = '🔔 通知を許可する（タップ）';
+        btn.style.display = 'block';
+        btn.style.background = '#ff9500';
+      }
+    }
+
+    function requestNotify() {
+      if (!('Notification' in window)) return;
+      Notification.requestPermission().then(() => {
+        checkNotifyBtn();
+        rescheduleAll();
+      });
+    }
+
+    function rescheduleAll() {
+      if (!sw || !sw.active) return;
+      timers.forEach(t => {
+        const ms = t.endsAt - Date.now();
+        if (ms > 0) {
+          sw.active.postMessage({ type: 'SCHEDULE', name: t.name, ms });
+        }
+      });
+    }
+
+    function save() {
+      localStorage.setItem('timers', JSON.stringify(timers));
+    }
+
+    function fmt(sec) {
+      if (sec <= 0) return '完了！';
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const hh = String(h).padStart(2,'0');
+      const mm = String(m).padStart(2,'0');
+      const ss = String(s).padStart(2,'0');
+      return d > 0 ? d + '日 ' + hh + ':' + mm + ':' + ss : hh + ':' + mm + ':' + ss;
+    }
+
+    function setSort(mode) {
+      sortMode = mode;
+      document.getElementById('tab-time').classList.toggle('active', mode === 'time');
+      document.getElementById('tab-name').classList.toggle('active', mode === 'name');
+      render();
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      const empty = document.getElementById('empty');
+      const now = Date.now();
+      if (sortMode === 'name') {
+        timers.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+      } else {
+        timers.sort((a, b) => a.endsAt - b.endsAt);
+      }
+      if (timers.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+      empty.style.display = 'none';
+      list.innerHTML = timers.map((t, i) => {
+        const rem = Math.max(0, Math.floor((t.endsAt - now) / 1000));
+        const done = rem <= 0;
+        const warn = !done && rem <= 600;
+        return `<div class="timer-card${done?' done':warn?' warning':''}">
+          <div class="timer-info">
+            <div class="timer-name">${done ? '✓ ' : ''}${t.name}</div>
+          </div>
+          <div class="timer-count">${fmt(rem)}</div>
+          <button class="del-btn" onclick="removeTimer(${i})">✕</button>
+        </div>`;
+      }).join('');
+    }
+
+    function removeTimer(i) {
+      timers.splice(i, 1);
+      save();
+      render();
+    }
+
+    function addOne(name, totalMs) {
+      const t = { name, endsAt: Date.now() + totalMs };
+      timers.push(t);
+      save();
+      if (sw && sw.active) {
+        sw.active.postMessage({ type: 'SCHEDULE', name: t.name, ms: totalMs });
+      }
+    }
+
+    function setMode(mode) {
+      const single = mode === 'single';
+      document.getElementById('mode-single').classList.toggle('active', single);
+      document.getElementById('mode-bulk').classList.toggle('active', !single);
+      document.getElementById('single-area').style.display = single ? 'block' : 'none';
+      document.getElementById('bulk-area').style.display = single ? 'none' : 'block';
+    }
+
+    function parseDuration(str) {
+      let total = 0, matched = false;
+      const re = /(\d+)\s*(d|日|h|時間|時|m|分)/g;
+      let mm;
+      while ((mm = re.exec(str)) !== null) {
+        const n = parseInt(mm[1]);
+        const u = mm[2];
+        if (u === 'd' || u === '日') total += n * 86400;
+        else if (u === 'h' || u === '時間' || u === '時') total += n * 3600;
+        else if (u === 'm' || u === '分') total += n * 60;
+        matched = true;
+      }
+      return matched ? total * 1000 : 0;
+    }
+
+    document.getElementById('add-btn').addEventListener('click', function() {
+      try {
+        const name = document.getElementById('item-name').value.trim();
+        if (!name) { alert('建設名を入力してください'); return; }
+        const d = parseInt(document.getElementById('t-day').value) || 0;
+        const h = parseInt(document.getElementById('t-hour').value) || 0;
+        const m = parseInt(document.getElementById('t-min').value) || 0;
+        const total = (d * 86400 + h * 3600 + m * 60) * 1000;
+        if (total <= 0) { alert('時間を入力してください'); return; }
+        addOne(name, total);
+        document.getElementById('item-name').value = '';
+        document.getElementById('t-day').value = '';
+        document.getElementById('t-hour').value = '';
+        document.getElementById('t-min').value = '';
+        render();
+      } catch(e) {
+        alert('エラー: ' + e.message);
+      }
+    });
+
+    document.getElementById('bulk-add-btn').addEventListener('click', function() {
+      try {
+        const text = document.getElementById('bulk-text').value;
+        const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+        if (lines.length === 0) { alert('入力してください'); return; }
+        let added = 0;
+        const errors = [];
+        lines.forEach(line => {
+          const idx = line.search(/\d/);
+          if (idx <= 0) { errors.push(line); return; }
+          const name = line.slice(0, idx).trim();
+          const ms = parseDuration(line.slice(idx));
+          if (!name || ms <= 0) { errors.push(line); return; }
+          addOne(name, ms);
+          added++;
+        });
+        render();
+        let msg = added + '件を追加しました';
+        if (errors.length) msg += '\n\n読み取れなかった行:\n' + errors.join('\n');
+        alert(msg);
+        if (errors.length === 0) document.getElementById('bulk-text').value = '';
+      } catch(e) {
+        alert('エラー: ' + e.message);
+      }
+    });
+
+    checkNotifyBtn();
+    render();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
